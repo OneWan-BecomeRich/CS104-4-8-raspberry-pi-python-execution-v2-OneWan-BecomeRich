@@ -1,4 +1,4 @@
-
+import os
 import subprocess
 import requests
 import json
@@ -62,10 +62,20 @@ def pre_test_setup(test_name=None):
                 "studentCode": student_code,
                 "pytestCode": pytest_code,
                 "autogradingConfig": json.dumps(autograding_config),
-                "terminalOutputs": list(test_outputs.values())
+                "terminalOutputs": list(test_outputs.values()),
+                "slug": "4-8-raspberry-pi-python-execution"
             }
 
-            response = requests.post('https://autograding-api-next.vercel.app/api/autograde', json=data)
+            # Retrieve GitHub token from environment variable
+            github_token = os.getenv("GITHUB_TOKEN")
+            headers = {"Authorization": f"token {github_token}"} if github_token else {}
+
+            # Send the POST request with headers
+            response = requests.post(
+                'https://autograding-api-next.vercel.app/api/autograde',
+                json=data,
+                headers=headers
+            )
             response.raise_for_status()
             test_response_data = response.json()
             test_points_awarded.update({test['name']: test['pointsAwarded'] for test in test_response_data["tests"]})
@@ -88,7 +98,7 @@ def pre_test_setup(test_name=None):
             + "\nSpecific Code Feedback:\n"
             + "\n".join(
                 [
-                    f"Line {feedback['line']}: {feedback['feedback']}\nRecommendation: {feedback['recommendation']}\n"
+                    f"{feedback['feedback']}\nRecommendation: {feedback['recommendation']}\n"
                     for feedback in test_response_data["specificCodeFeedback"]["code"]
                 ]
             )
