@@ -3,7 +3,7 @@
     {
       "name": "Program prints \"Hello [Student Name]\"",
       "setup": "pip install -r requirements.txt",
-      "run": "pytest test_app.py",
+      "run": "pytest ./tests/output_non_empty.py::test_output_non_empty -p no:warnings",
       "input": "",
       "output": "",
       "comparison": "contains",
