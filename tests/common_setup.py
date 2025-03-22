@@ -72,7 +72,7 @@ def pre_test_setup(test_name=None):
 
             # Send the POST request with headers
             response = requests.post(
-                'http://localhost:3000/api/autograde',
+                'https://autograding-api-next.vercel.app/api/autograde',
                 json=data,
                 headers=headers
             )
@@ -127,4 +127,4 @@ def run_test(test_name, test_point_key, offline_feedback):
     if check_internet_connection():
         assert test_points_awarded.get(test_point_key, 0) == expected_points, test_feedback
     else:
-        assert output > 0, offline_feedback
+        assert len(output) > 0, offline_feedback
