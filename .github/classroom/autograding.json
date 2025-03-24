@@ -9,6 +9,16 @@
       "comparison": "contains",
       "timeout": 10,
       "points": 5
+    },
+    {
+      "name": "Student submitted code to GitHub",
+      "setup": "pip install -r requirements.txt",
+      "run": "echo 'Code submitted to GitHub'",
+      "input": "",
+      "output": "",
+      "comparison": "exact",
+      "timeout": 10,
+      "points": 5
     }
   ]
 }

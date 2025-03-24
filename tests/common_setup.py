@@ -57,18 +57,19 @@ def pre_test_setup(test_name=None):
                 pytest_code = f.read()
             with open(autograding_path, 'r') as f:
                 autograding_config = json.load(f)
+                filtered_autograding_config =  {"tests": [test for test in autograding_config["tests"] if test["name"] != "Student submitted code to GitHub"]}
 
             data = {
                 "studentCode": student_code,
                 "pytestCode": pytest_code,
-                "autogradingConfig": json.dumps(autograding_config),
-                "terminalOutputs": list(test_outputs.values()),
-                "slug": "4-8-raspberry-pi-python-execution"
+                "autogradingConfig": json.dumps(filtered_autograding_config),
+                "terminalOutputs": f"If anything is printed to the console, give the student full points {json.dumps(test_outputs)}",
+                "studentRepositoryName": os.path.basename(os.getcwd())
             }
 
             # Retrieve GitHub token from environment variable
             github_token = os.getenv("GITHUB_TOKEN")
-            headers = {"Authorization": f"token {github_token}"} if github_token else {}
+            headers = {"Authorization": f"Bearer {github_token}"} if github_token else {}
 
             # Send the POST request with headers
             response = requests.post(
@@ -94,7 +95,7 @@ def pre_test_setup(test_name=None):
                 ]
             )
             + f"\nTotal Points Awarded: {test_response_data['totalPointsAwarded']}\n"
-            + f"Total Points Possible: {test_response_data['totalPointsPossible']}\n"
+            + f"Total Points Possible: {test_response_data['totalPointsPossible'] + autograding_config['tests'][1]['points']}\n"
             + "\nSpecific Code Feedback:\n"
             + "\n".join(
                 [

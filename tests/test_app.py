@@ -30,7 +30,7 @@ def test_all():
         assert test_response_data['totalPointsAwarded'] == test_response_data['totalPointsPossible'], test_feedback
     else:
         output = test_outputs["output_non_empty"]
-        assert output, "Error: Please print `Hello [Your Name]` to the console when the program runs."
+        assert output, "Error: Please print Hello [Your Name] to the console when the program runs."
 
 if __name__ == '__main__':
     pytest.main()
