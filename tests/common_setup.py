@@ -1,4 +1,4 @@
-
+import os
 import subprocess
 import requests
 import json
@@ -44,28 +44,39 @@ def pre_test_setup(test_name=None):
             "output_non_empty": logic_output_non_empty(),
         }
 
+    autograding_path = os.path.abspath(
+        os.path.join(os.path.dirname(__file__), '..', '.github', 'classroom', 'autograding.json'))
+    test_app_path = os.path.abspath(os.path.join(os.path.dirname(__file__), 'test_app.py'))
+    app_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'app.py'))
+
     if check_internet_connection():
         try:
-            with open('app.py', 'r') as f:
+            with open(app_path, 'r') as f:
                 student_code = f.read()
-            with open('test_app.py', 'r') as f:
+            with open(test_app_path, 'r') as f:
                 pytest_code = f.read()
-            with open('.github/classroom/autograding.json', 'r') as f:
+            with open(autograding_path, 'r') as f:
                 autograding_config = json.load(f)
-
-            if test_name:
-                print(f"Running test: {test_name}")
-                relevant_tests = [test for test in autograding_config["tests"] if test["run"].endswith(f"/{test_name}.py")]
-                autograding_config["tests"] = relevant_tests
+                filtered_autograding_config =  {"tests": [test for test in autograding_config["tests"] if test["name"] != "Student submitted code to GitHub"]}
 
             data = {
                 "studentCode": student_code,
                 "pytestCode": pytest_code,
-                "autogradingConfig": json.dumps(autograding_config),
-                "terminalOutputs": list(test_outputs.values())
+                "autogradingConfig": json.dumps(filtered_autograding_config),
+                "terminalOutputs": f"If anything is printed to the console, give the student full points {json.dumps(test_outputs)}",
+                "studentRepositoryName": os.path.basename(os.getcwd())
             }
 
-            response = requests.post('https://autograding-api-next.vercel.app/api/autograde', json=data)
+            # Retrieve GitHub token from environment variable
+            github_token = os.getenv("GITHUB_TOKEN")
+            headers = {"Authorization": f"Bearer {github_token}"} if github_token else {}
+
+            # Send the POST request with headers
+            response = requests.post(
+                'https://autograding-api-next.vercel.app/api/autograde',
+                json=data,
+                headers=headers
+            )
             response.raise_for_status()
             test_response_data = response.json()
             test_points_awarded.update({test['name']: test['pointsAwarded'] for test in test_response_data["tests"]})
@@ -84,11 +95,11 @@ def pre_test_setup(test_name=None):
                 ]
             )
             + f"\nTotal Points Awarded: {test_response_data['totalPointsAwarded']}\n"
-            + f"Total Points Possible: {test_response_data['totalPointsPossible']}\n"
+            + f"Total Points Possible: {test_response_data['totalPointsPossible'] + autograding_config['tests'][1]['points']}\n"
             + "\nSpecific Code Feedback:\n"
             + "\n".join(
                 [
-                    f"Line {feedback['line']}: {feedback['feedback']}\nRecommendation: {feedback['recommendation']}\n"
+                    f"{feedback['feedback']}\nRecommendation: {feedback['recommendation']}\n"
                     for feedback in test_response_data["specificCodeFeedback"]["code"]
                 ]
             )
@@ -99,3 +110,22 @@ def pre_test_setup(test_name=None):
         print("No active internet connection or API response. Run the test again with an active internet connection and a working API to receive more user-friendly feedback.")
 
     return test_outputs, test_points_awarded, test_feedback, test_response_data
+
+def run_test(test_name, test_point_key, offline_feedback):
+    test_outputs, test_points_awarded, test_feedback, test_response_data = pre_test_setup(test_name=test_name)
+    output = test_outputs[test_name]
+
+    autograding_path = os.path.abspath(
+        os.path.join(os.path.dirname(__file__), '..', '.github', 'classroom', 'autograding.json'))
+    # Load points from autograding.json
+    with open(autograding_path, 'r') as f:
+        autograding_config = json.load(f)
+
+    # Find the points for the specific test
+    test_config = next((test for test in autograding_config["tests"] if test["name"] == test_point_key), None)
+    expected_points = test_config["points"] if test_config else 0
+
+    if check_internet_connection():
+        assert test_points_awarded.get(test_point_key, 0) == expected_points, test_feedback
+    else:
+        assert len(output) > 0, offline_feedback

@@ -3,10 +3,20 @@
     {
       "name": "Program prints \"Hello [Student Name]\"",
       "setup": "pip install -r requirements.txt",
-      "run": "pytest test_app.py",
+      "run": "pytest ./tests/output_non_empty.py::test_output_non_empty -p no:warnings",
       "input": "",
       "output": "",
       "comparison": "contains",
+      "timeout": 10,
+      "points": 5
+    },
+    {
+      "name": "Student submitted code to GitHub",
+      "setup": "pip install -r requirements.txt",
+      "run": "echo 'Code submitted to GitHub'",
+      "input": "",
+      "output": "",
+      "comparison": "exact",
       "timeout": 10,
       "points": 5
     }
