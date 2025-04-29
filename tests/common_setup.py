@@ -13,12 +13,14 @@ from central_setup.central_setup import (
     run_single_test,  # this function is called by the test files that import it from this file: common_setup.py
 )
 
+program_name = 'app.py'
+
 def run_test(test_name, test_description, error_message):
     run_single_test(test_name, test_description, error_message, pre_test_setup)
 
 def logic_output_non_empty():
     """Test if the program produces non-empty output."""
-    return run_program([])
+    return run_program([], program_name)
 
 def pre_test_setup(test_name=None):
     test_outputs = {}
@@ -37,8 +39,12 @@ def pre_test_setup(test_name=None):
     if check_internet_connection():
         try:
             # Read the contents of the files
-            with open('app.py', 'r') as f:
-                student_code = f.read()
+            try:
+                with open('app.py', 'r') as f:
+                    student_code = f.read()
+            except FileNotFoundError:
+                student_code="File 'app.py' not found. Please ensure the file exists in the correct directory."
+                print("File 'app.py' not found. Please ensure the file exists in the correct directory.")
             with open('tests/test_app.py', 'r') as f:
                 pytest_code = f.read()
             with open('.github/classroom/autograding.json', 'r') as f:
